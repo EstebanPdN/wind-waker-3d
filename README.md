@@ -38,6 +38,7 @@ for the region-specific builds and the single game data file.
 ## Features
 
 - Sail in widescreen or choose the original 4:3 aspect ratio.
+- The European version starts in the 3DS system language, even with an imported save. You can switch languages at file selection for the current session.
 - Equip items, check charts and change settings on the touch screen.
 - The lower screen shows the prologue engraving during file selection and name entry.
 - Press START twice during a supported cutscene to skip with a fade. Interactive choices still require input.

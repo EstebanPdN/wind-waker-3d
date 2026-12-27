@@ -19,8 +19,23 @@ class dScnLogo_c;
    (the developer menu's "boot stage"); the opening scene is then not requested. */
 bool pc_logo_dvd_synced(dScnLogo_c* i_this);
 void pc_logo_scene_created_hook();
+#if WW_3DS
+// The card can be read both before and after the logo. Never let a GCI
+// imported from another system override the language of this session.
+extern "C" unsigned char OSGetLanguage(void);
+inline unsigned char pc_pal_selection = 0xff;
+inline unsigned char pc_card_pal_language(unsigned char) {
+    const auto selected = __atomic_load_n(&pc_pal_selection, __ATOMIC_RELAXED);
+    return selected < 5 ? selected : OSGetLanguage();
+}
+inline void pc_choose_pal_language(unsigned char selected) {
+    if (selected < 5) __atomic_store_n(&pc_pal_selection, selected, __ATOMIC_RELAXED);
+}
+inline int pc_logo_pal_language(int, bool) { return pc_card_pal_language(0); }
+#else
 inline int pc_logo_pal_language(int game, bool) { return game; }
 inline unsigned char pc_card_pal_language(unsigned char saved) { return saved; }
+#endif
 
 /* ---- Frame pacing (JFWDisplay.cpp), Source/port/src/frame.cpp ---------------------------------------------- */
 

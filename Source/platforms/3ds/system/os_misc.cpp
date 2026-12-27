@@ -181,6 +181,7 @@ u8 OSGetLanguage(void) {
         if (R_FAILED(CFGU_GetSystemLanguage(&language))) language = CFG_LANGUAGE_EN;
         cfguExit();
     }
+    port::log("PAL system language (CFG): %u\n", unsigned(language));
     switch (language) {
     case CFG_LANGUAGE_DE: return OS_LANGUAGE_GERMAN;
     case CFG_LANGUAGE_FR: return OS_LANGUAGE_FRENCH;

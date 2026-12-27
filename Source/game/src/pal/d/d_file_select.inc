@@ -15,6 +15,9 @@
 #include "m_Do/m_Do_hostIO.h"
 #include "m_Do/m_Do_controller_pad.h"
 #include <stdio.h>
+#if WW_3DS
+#include "pc/game_hooks.h"
+#endif
 
 #if VERSION == VERSION_PAL
 #define FS_DATA_PANE_H 81.0f
@@ -4256,6 +4259,9 @@ void dFile_select_c::langSelect() {
             field_0x3cd1 = 0;
         }
         fopMsgM_messageGet(field_0x38e8[field_0x392d ^ 1], 0x1B);
+#if WW_3DS
+        pc_choose_pal_language(field_0x3cc6);
+#endif
         dComIfGs_setPalLanguage(field_0x3cc6);
         g_mDoMemCd_control.field_0x165B = field_0x3cc6;
         changeMenuText();

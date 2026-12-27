@@ -41,7 +41,7 @@ endif()
 ww_package(ww_test TITLE "Wind Waker test" LONG "The Wind Waker 3DS: test build" PRODUCT CTR-P-WWTS ID 0xF7E52)
 
 ww_game_program(windwaker)
-ww_package(windwaker TITLE "Wind Waker 3D" LONG "The Legend of Zelda: The Wind Waker 3D" PRODUCT CTR-P-WWKR ID 0xF7E53)
+ww_package(windwaker TITLE "Wind Waker 3D" LONG "The Legend of Zelda: The Wind Waker 3D" PRODUCT CTR-P-WWKR ID 0xD0530)
 
 set_source_files_properties(system/touch_art.S PROPERTIES
     COMPILE_OPTIONS "-I${WW_SOURCE}/../Assets/3ds" OBJECT_DEPENDS "${WW_SOURCE}/../Assets/3ds/touch.dat")
