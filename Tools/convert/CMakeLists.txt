@@ -1,0 +1,13 @@
+# The converter that runs on the Mac. It needs nothing but a C++20 compiler.
+cmake_minimum_required(VERSION 3.25)
+project(wwconvert LANGUAGES CXX)
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+if(NOT CMAKE_BUILD_TYPE)
+    set(CMAKE_BUILD_TYPE Release)
+endif()
+file(GLOB sources CONFIGURE_DEPENDS "${CMAKE_CURRENT_LIST_DIR}/src/*.cpp")
+add_executable(wwconvert ${sources})
+target_compile_options(wwconvert PRIVATE -Wall -Wextra -Wconversion -Wno-sign-conversion)
+target_include_directories(wwconvert PRIVATE "${CMAKE_CURRENT_LIST_DIR}/../../Source/render/include" "${CMAKE_CURRENT_LIST_DIR}/../../Source/port/include")

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="316" height="96" viewBox="0 0 316 96">
+ <g fill="#ffdf91"><path d="M5 17h25v2H5zM286 17h25v2h-25z"/>
+ <text x="158" text-anchor="middle" y="23" font-family="Georgia,serif" font-size="15" font-weight="bold" letter-spacing="2.3">THE LEGEND OF ZELDA</text></g>
+ <text x="1" y="65" font-family="Georgia,serif" font-weight="bold" font-style="italic" letter-spacing="-1.5" font-size="38" fill="ivory" textLength="310" lengthAdjust="spacingAndGlyphs">The Wind Waker</text>
+ <path d="M4 82q22-8 44 0t44 0 44 0 44 0 44 0 44 0 44 0" fill="none" stroke="#92f5df" stroke-width="3"/>
+</svg>

@@ -1,0 +1,320 @@
+diff --git a/game/include/f_ap/f_ap_game.h b/game/include/f_ap/f_ap_game.h
+index f5b0f64e..9c6b16f0 100644
+--- a/game/include/f_ap/f_ap_game.h
++++ b/game/include/f_ap/f_ap_game.h
+@@ -3,6 +3,7 @@
+ 
+ #include "JSystem/JUtility/TColor.h"
+ #include "m_Do/m_Do_hostIO.h"
++#include "pc/pc_aspect.h"
+ 
+ void fapGm_After();
+ void fapGm_Create();
+@@ -77,6 +78,6 @@ inline bool fapGmHIO_isMenu() { return !!(g_HIO.mDisplayFlag & 0x02); }
+ inline bool fapGmHIO_getMeter() { return g_HIO.mDisplayMeter; }
+ inline s16 fapGmHIO_getFbWidth() { return g_HIO.mFbWidth; }
+ inline s16 fapGmHIO_getEfbHeight() { return g_HIO.mEfbHeight; }
+-inline f32 fapGmHIO_getAspectRatio() { return g_HIO.mAspectRatio; }
++inline f32 fapGmHIO_getAspectRatio() { return pc_aspect() == PC_ASPECT_5_3 ? 1.0f : g_HIO.mAspectRatio; }
+ 
+ #endif /* F_AP_GAME_H */
+diff --git a/game/src/JSystem/JAudio/JASDSPBuf.cpp b/game/src/JSystem/JAudio/JASDSPBuf.cpp
+index 9b53d525..5b1dbe83 100644
+--- a/game/src/JSystem/JAudio/JASDSPBuf.cpp
++++ b/game/src/JSystem/JAudio/JASDSPBuf.cpp
+@@ -5,6 +5,7 @@
+ 
+ #include "JSystem/JSystem.h" // IWYU pragma: keep
+ 
++#include "sound_trace.h"
+ #include "JSystem/JAudio/JASDSPBuf.h"
+ #include "JSystem/JAudio/JASAudioThread.h"
+ #include "JSystem/JAudio/JASCallback.h"
+@@ -58,6 +59,11 @@ void JASystem::TDSP_DACBuffer::updateDSP() {
+     DSPInterface::invalChannelAll();
+     Kernel::subframeCallback();
+     TDSPChannel::updateAll();
++    if (sound_trace::file()) {
++        // The chip mixes at once when the last channels are let go.
++        const u32 at = (Kernel::getSubFrames() - TAudioThread::snIntCount) * 80;
++        sound_trace::heard(dsp_buf[writeBuffer] + at, dsp_buf[writeBuffer] + Kernel::getFrameSamples() + at);
++    }
+     Kernel::aiCallback();
+     Kernel::probeFinish(3);
+ }
+diff --git a/game/src/JSystem/JAudio/JASDSPChannel.cpp b/game/src/JSystem/JAudio/JASDSPChannel.cpp
+index 80228ffa..7a5250b5 100644
+--- a/game/src/JSystem/JAudio/JASDSPChannel.cpp
++++ b/game/src/JSystem/JAudio/JASDSPChannel.cpp
+@@ -5,6 +5,7 @@
+ 
+ #include "JSystem/JSystem.h" // IWYU pragma: keep
+ 
++#include "sound_trace.h"
+ #include "JSystem/JAudio/JASDSPChannel.h"
+ #include "JSystem/JAudio/JASAudioThread.h"
+ #include "JSystem/JAudio/JASChAllocQueue.h"
+@@ -286,7 +287,9 @@ void JASystem::TDSPChannel::updateAll() {
+     TDSPQueue::checkQueue();
+     for (u32 i = 0; i < 64; i++) {
+         if ((i & 0x0f) == 0 && i != 0) {
++            sound_trace::voices("VOIC", (i - 1) >> 4);
+             DSPReleaseHalt2((i - 1) >> 4);
++            sound_trace::voices("DONE", (i - 1) >> 4);
+         }
+         u8 status = DSPCH[i].getStatus();
+         dspBuffer = DSPCH[i].field_0xc;
+@@ -323,7 +326,9 @@ void JASystem::TDSPChannel::updateAll() {
+             }
+         }
+     }
++    sound_trace::voices("VOIC", 3);
+     DSPReleaseHalt2(3);
++    sound_trace::voices("DONE", 3);
+ }
+ 
+ /* 8028A04C-8028A08C       .text onUpdate__Q28JASystem11TDSPChannelFUl */
+diff --git a/game/src/JSystem/JAudio/JASDSPInterface.cpp b/game/src/JSystem/JAudio/JASDSPInterface.cpp
+index 88b3102e..5f4f6354 100644
+--- a/game/src/JSystem/JAudio/JASDSPInterface.cpp
++++ b/game/src/JSystem/JAudio/JASDSPInterface.cpp
+@@ -5,6 +5,7 @@
+ 
+ #include "JSystem/JSystem.h" // IWYU pragma: keep
+ 
++#include "sound_trace.h"
+ #include "JSystem/JAudio/JASDSPInterface.h"
+ #include "JSystem/JAudio/JASCalc.h"
+ #include "JSystem/JAudio/JASDriverTables.h"
+@@ -21,6 +22,7 @@ f32 JASystem::DSPInterface::sDSPVolume;
+ /* 8028A10C-8028A130       .text setDSPMixerLevel__Q28JASystem12DSPInterfaceFf */
+ void JASystem::DSPInterface::setDSPMixerLevel(f32 param_1) {
+     sDSPVolume = param_1;
++    sound_trace::level(param_1);
+     DsetMixerLevel(param_1);
+ }
+ 
+@@ -94,6 +96,7 @@ void JASystem::DSPInterface::setupBuffer() {
+         DCStoreRange(sDspAdpcmFilter, sizeof(DSPADPCM_FILTER));
+         DCStoreRange(sDolbyDelayBuf, sizeof(DOLBY2_DELAY_BUF));
+     }
++    sound_trace::tables(DSPRES_FILTER, sizeof(DSPRES_FILTER), DSPADPCM_FILTER, sizeof(DSPADPCM_FILTER));
+     DsetupTable(64, Kernel::toPhysical(CH_BUF), Kernel::toPhysical(sDspResFilter),
+                 Kernel::toPhysical(sDspAdpcmFilter), Kernel::toPhysical(FX_BUF));
+     DsetDolbyDelay(Kernel::toPhysical(sDolbyDelayBuf), 10);
+diff --git a/game/src/JSystem/JAudio/sound_trace.h b/game/src/JSystem/JAudio/sound_trace.h
+new file mode 100644
+index 00000000..b7524410
+--- /dev/null
++++ b/game/src/JSystem/JAudio/sound_trace.h
+@@ -0,0 +1,60 @@
++// Writes the conversation of the game with its sound chip to the file named by WW_SOUND_TRACE, so that another mixer
++// can be given the same work and its answers be compared (Tools/mac/mixer_check.cpp of the 3DS port).
++//
++// Records: a tag of four letters, the size, the content. Everything the chip reads stays in its own byte order.
++#ifndef SOUND_TRACE_H
++#define SOUND_TRACE_H
++#include <cstdio>
++#include <cstdlib>
++#include <cstring>
++#include <set>
++#include <utility>
++#include <dolphin/ar.h>
++#include <dolphin/os.h>
++#include "JSystem/JAudio/JASDSPInterface.h"
++
++namespace sound_trace {
++inline std::FILE* file() {
++    static std::FILE* f = [] {
++        const char* name = std::getenv("WW_SOUND_TRACE");
++        return name ? std::fopen(name, "wb") : nullptr;
++    }();
++    return f;
++}
++inline void record(const char* tag, const void* a, u32 na, const void* b = nullptr, u32 nb = 0) {
++    const u32 size = na + nb;
++    std::fwrite(tag, 1, 4, file()), std::fwrite(&size, 4, 1, file()), std::fwrite(a, 1, na, file());
++    if (nb) std::fwrite(b, 1, nb, file());
++}
++inline void tables(const u16* curve, u32 curveBytes, const u16* packed, u32 packedBytes) {
++    if (file()) record("CURV", curve, curveBytes), record("PACK", packed, packedBytes);
++}
++inline void level(float v) { if (file()) record("LEVL", &v, 4); }
++inline void voices(const char* tag, u32 group) {
++    using namespace JASystem::DSPInterface;
++    if (!file()) return;
++    if (group == 0 && tag[0] == 'V') record("ECHO", FX_BUF, 4 * sizeof(FXBuffer));
++    for (u32 i = group * 16; i < group * 16 + 16; ++i) {
++        DSPBuffer& v = CH_BUF[i];
++        if (!(u16)v.field_0x0) continue;
++        const u32 at = v.field_0x118, end = v.field_0x114;
++        const u16 kind = v.field_0x100;
++        if (tag[0] == 'V' && kind == 0x21) {
++            const u32 size = end >> 16, rest = (u16)v.field_0x8 ? size : (u32)v.field_0x6c >> 16;
++            for (u32 done = 0, from = (size - rest) % (size ? size : 1); size && done < 400;) {
++                const u32 n = size - from < 400 - done ? size - from : 400 - done;
++                const u32 head = at + from * 2;
++                record("MAIN", &head, 4, OSPhysicalToCached(head), n * 2);
++                done += n, from = 0;
++            }
++        } else if (tag[0] == 'V' && (u16)v.field_0x8 && kind >= 4 && at) {
++            static std::set<std::pair<u32, u32>> known;
++            const u32 bytes = kind == 9 || kind == 5 ? (end / 16 + 1) * kind : end * (kind / 8);
++            if (known.insert({at, bytes}).second) record("ARAM", &at, 4, (const u8*)ARGetStorageAddress() + at, bytes);
++        }
++        record(tag, &i, 4, &v, sizeof v);
++    }
++}
++inline void heard(const s16* left, const s16* right) { if (file()) record("HEAR", left, 160, right, 160); }
++} // namespace sound_trace
++#endif
+diff --git a/game/src/d/d_s_name.cpp b/game/src/d/d_s_name.cpp
+index f93d5192..138d6716 100644
+--- a/game/src/d/d_s_name.cpp
++++ b/game/src/d/d_s_name.cpp
+@@ -209,7 +209,7 @@ cPhs_State dScnName_c::create() {
+         fopCamM_SetNear(&mCamera, 5.0f);
+         fopCamM_SetFar(&mCamera, 160000.0f);
+         fopCamM_SetFovy(&mCamera, 60.0f);
+-        fopCamM_SetAspect(&mCamera, fapGmHIO_getAspectRatio() * (viewport->mWidth / viewport->mHeight));
++        fopCamM_SetAspect(&mCamera, fapGmHIO_getAspectRatio() * (pc_aspect() == PC_ASPECT_5_3 ? 5.0f / 3.0f : viewport->mWidth / viewport->mHeight));
+         fopCamM_SetEye(&mCamera, 9377.0f, 0.0f, 7644.0f);
+         fopCamM_SetCenter(&mCamera, 0.0f, 6311.0f, 1000.0f);
+         fopCamM_SetBank(&mCamera, 0);
+@@ -1571,7 +1571,7 @@ void dDlst_BTICN_c::draw() {
+ void dDlst_FLSEL_CLOTH_c::draw() {
+     Mtx44 mtx;
+     view_port_class* viewport = dComIfGp_getCurrentViewport();
+-    C_MTXPerspective(mtx, 30.0f, fapGmHIO_getAspectRatio() * (viewport->mWidth / viewport->mHeight), 1.0f, 100000.0f);
++    C_MTXPerspective(mtx, 30.0f, fapGmHIO_getAspectRatio() * (pc_aspect() == PC_ASPECT_5_3 ? 5.0f / 3.0f : viewport->mWidth / viewport->mHeight), 1.0f, 100000.0f);
+     GXSetProjection(mtx, GX_PERSPECTIVE);
+     cloth_c->draw(0.0f, COMPOUND_LITERAL(GXColor){0xe3, 0xff, 0xb3, 0xff}, COMPOUND_LITERAL(GXColor){0x00, 0x00, 0x00, 0x00}, 0);
+     dComIfGp_getCurrentGrafPort()->setPort();
+diff --git a/native/cmake/GameConfig.cmake b/native/cmake/GameConfig.cmake
+index 5c0965c2..fc5a2fc3 100644
+--- a/native/cmake/GameConfig.cmake
++++ b/native/cmake/GameConfig.cmake
+@@ -103,10 +103,10 @@ endif()
+ 
+ set(COS_GAME_COMPILE_OPTIONS
+         # Force-included first in every unit: what Metrowerks and MSL provided implicitly.
+-        "SHELL:-include ${COS_PC_CONFIG_HEADER}"
++        "SHELL:-include \"${COS_PC_CONFIG_HEADER}\""
+         # The game's dolphin/types.h reached every unit through global.h; its names Aurora lacks (uint,
+         # READU32_BE, FLOAT_MIN/MAX) come from this header instead, right after the PC config header.
+-        "SHELL:-include ${COS_NATIVE_ROOT}/include/sdk/cos_sdk_extras.h"
++        "SHELL:-include \"${COS_NATIVE_ROOT}/include/sdk/cos_sdk_extras.h\""
+         # Match the GameCube (and x86): plain char is signed. Same as Dusklight on ARM.
+         -fsigned-char
+         # Decision H8 (docs/NATIVE_PORT_PHASE4_6.md): the decompiled code type-puns through pointer
+diff --git a/native/cmake/executable.cmake b/native/cmake/executable.cmake
+index 7ce295c3..84beddc4 100644
+--- a/native/cmake/executable.cmake
++++ b/native/cmake/executable.cmake
+@@ -208,7 +208,7 @@ endforeach ()
+ set(_exe_dir "${CMAKE_BINARY_DIR}/cos_exe")
+ set(_exe_rsp "${_exe_dir}/objects.rsp")
+ file(GENERATE OUTPUT "${_exe_rsp}"
+-        CONTENT "$<JOIN:${_exe_dol},\n>\n$<JOIN:${_exe_rel},\n>\n$<JOIN:${_exe_audio},\n>\n")
++        CONTENT "\"$<JOIN:${_exe_dol},\"\n\">\"\n\"$<JOIN:${_exe_rel},\"\n\">\"\n\"$<JOIN:${_exe_audio},\"\n\">\"\n")
+ file(GENERATE OUTPUT "${_exe_dir}/cos_exe_stub.c" CONTENT
+         "/* Generated by native/cmake/executable.cmake: the switchwaker executable's only source; the game's\n   objects come in through objects.rsp. */\nint cos_exe_stub;\n")
+ 
+diff --git a/native/include/pc/pc_aspect.h b/native/include/pc/pc_aspect.h
+index 0f16412d..c3fffc7c 100644
+--- a/native/include/pc/pc_aspect.h
++++ b/native/include/pc/pc_aspect.h
+@@ -28,6 +28,7 @@ extern "C" {
+ enum {
+     PC_ASPECT_4_3 = 0,
+     PC_ASPECT_16_9 = 1,
++    PC_ASPECT_5_3 = 2, /* The 3DS's upper screen, whose pixels are square: Tools/mac of the 3DS port */
+ };
+ 
+ /* PC_ASPECT_*: the COS_ASPECT the process runs with. */
+diff --git a/native/src/pc/features/pc_aspect.cpp b/native/src/pc/features/pc_aspect.cpp
+index 17ffcf98..d29694dd 100644
+--- a/native/src/pc/features/pc_aspect.cpp
++++ b/native/src/pc/features/pc_aspect.cpp
+@@ -17,6 +17,7 @@ struct Aspect {
+ constexpr Aspect kAspects[] = {
+     {"4:3", 4.0f / 3.0f},
+     {"16:9", 16.0f / 9.0f},
++    {"5:3", 5.0f / 3.0f},
+ };
+ 
+ // -1 until the first call reads COS_ASPECT (pc_harness_init, before any game thread starts).
+@@ -58,6 +59,9 @@ float pc_aspect_ratio(void) {
+ }
+ 
+ float pc_aspect_t(void) {
++    if (pc_aspect() == PC_ASPECT_5_3) {
++        return (400.0f * 524.0f / 240.0f - 659.0f) / (890.0f - 659.0f); // As the 3DS port
++    }
+     const float a43 = kAspects[PC_ASPECT_4_3].ratio;
+     return (pc_aspect_ratio() - a43) / (kAspects[PC_ASPECT_16_9].ratio - a43);
+ }
+diff --git a/native/tools/disc_manifest.py b/native/tools/disc_manifest.py
+index a8ed0903..2f707fab 100755
+--- a/native/tools/disc_manifest.py
++++ b/native/tools/disc_manifest.py
+@@ -297,7 +297,11 @@ def verify_disc(path, quiet=False, game=None):
+                   % (path, dsha, expected_dol, gid), file=sys.stderr)
+             return False, None, dsha
+         isha = image_sha1(f)
+-    if isha != expected_iso:
++    if isha != expected_iso and os.path.getsize(path) < 1459978240:
++        # Local change for the 3DS port's reference runs: a trimmed image (padding removed) is accepted once
++        # main.dol matches; Tools/mac/check_disc.py checks its modules and archives one by one.
++        print("disc_manifest: %s: trimmed image accepted by its main.dol" % path, file=sys.stderr)
++    elif isha != expected_iso:
+         print("disc_manifest: %s: image SHA-1 %s, expected %s (the plain %s revision 0 .iso, "
+               "decision H9)" % (path, isha, expected_iso, gid), file=sys.stderr)
+         return False, isha, dsha
+diff --git a/game/src/d/actor/d_a_lod_bg.cpp b/game/src/d/actor/d_a_lod_bg.cpp
+index eb4b1d8b..22925416 100644
+--- a/game/src/d/actor/d_a_lod_bg.cpp
++++ b/game/src/d/actor/d_a_lod_bg.cpp
+@@ -275,7 +275,13 @@ BOOL daLodbg_c::loadModelData(const char* filename, J3DModelData*& mModelData, J
+     success = mArchive->detachResource(bin);
+     JUT_ASSERT(0x12f, success);
+
++#if TARGET_PC
++    // The detached archive resource is already usable. A fragmented pool
++    // can have enough total space but no block large enough for a copy.
++    if (sLocalHeap != NULL && sLocalHeap->getFreeSize() >= resSize) {
++#else
+     if (sLocalHeap != NULL) {
++#endif
+         dst = sLocalHeap->alloc(resSize, 0x20);
+         if (dst != NULL) {
+             memcpy(dst, bin, resSize);
+@@ -294,6 +300,12 @@ BOOL daLodbg_c::loadModelData(const char* filename, J3DModelData*& mModelData, J
+         archiveHeap = mDoExt_getArchiveHeap();
+         mDataHeap = JKRSolidHeap::create(-1, archiveHeap, false);
+     }
++#if TARGET_PC
++    if (mDataHeap == NULL) {
++        JKRFreeToHeap(NULL, bin);
++        return FALSE;
++    }
++#endif
+     oldHeap = JKRGetCurrentHeap();
+     mDataHeap->becomeCurrentHeap();
+     mModelData = J3DModelLoaderDataBase::loadBinaryDisplayList(bin, 0x2020);
+@@ -408,7 +420,15 @@ BOOL daLodbg_c::execReadWait() {
+     }
+
+ #if VERSION > VERSION_DEMO
++#if TARGET_PC
++    // Release any partial models on the normal cleanup path before retrying.
++    if (!createModelData()) {
++        setExecute(&daLodbg_c::execDeleteWait);
++        return TRUE;
++    }
++#else
+     createModelData();
++#endif
+     JUT_ASSERT(VERSION_SELECT(542, 542, 571, 571), mModel == NULL);
+     JUT_ASSERT(VERSION_SELECT(543, 543, 572, 572), mModel2[0] == NULL);
+     JUT_ASSERT(VERSION_SELECT(544, 544, 573, 573), mModel2[1] == NULL);

@@ -1,0 +1,27 @@
+# Toolchain file for the New Nintendo 3DS (devkitARM).
+#
+# DEVKITPRO comes from the environment or -DDEVKITPRO=...; Tools/3ds/build.py finds it by itself.
+set(CMAKE_SYSTEM_NAME Generic)
+set(CMAKE_SYSTEM_PROCESSOR armv6k)
+set(CMAKE_TRY_COMPILE_TARGET_TYPE STATIC_LIBRARY)
+if(NOT DEFINED DEVKITPRO)
+    if(DEFINED ENV{DEVKITPRO})
+        set(DEVKITPRO "$ENV{DEVKITPRO}")
+    else()
+        set(DEVKITPRO "/opt/devkitpro")
+    endif()
+endif()
+set(DEVKITPRO "${DEVKITPRO}" CACHE PATH "devkitPro installation")
+list(APPEND CMAKE_TRY_COMPILE_PLATFORM_VARIABLES DEVKITPRO)
+set(ww_bin "${DEVKITPRO}/devkitARM/bin/arm-none-eabi-")
+set(CMAKE_C_COMPILER "${ww_bin}gcc")
+set(CMAKE_CXX_COMPILER "${ww_bin}g++")
+set(CMAKE_ASM_COMPILER "${ww_bin}gcc")
+set(CMAKE_AR "${ww_bin}gcc-ar" CACHE FILEPATH "")
+set(CMAKE_RANLIB "${ww_bin}gcc-ranlib" CACHE FILEPATH "")
+set(CMAKE_NM "${ww_bin}nm" CACHE FILEPATH "")
+set(CMAKE_OBJDUMP "${ww_bin}objdump" CACHE FILEPATH "")
+# ARM11 MPCore, hard float with VFPv2. -mtp=soft: the thread pointer is read through __aeabi_read_tp.
+set(CMAKE_C_FLAGS_INIT "-march=armv6k -mtune=mpcore -mfloat-abi=hard -mfpu=vfp -mtp=soft -D__3DS__")
+set(CMAKE_CXX_FLAGS_INIT "${CMAKE_C_FLAGS_INIT}")
+set(CMAKE_ASM_FLAGS_INIT "${CMAKE_C_FLAGS_INIT} -x assembler-with-cpp")

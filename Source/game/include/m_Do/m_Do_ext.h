@@ -1,0 +1,772 @@
+#ifndef M_DO_EXT_H
+#define M_DO_EXT_H
+
+#include "JSystem/J3DGraphAnimator/J3DAnimation.h"
+#include "JSystem/J3DGraphAnimator/J3DMaterialAnm.h"
+#include "JSystem/J3DGraphAnimator/J3DModel.h"
+#include "JSystem/JUtility/JUTFont.h"
+#include "JAZelAudio/JAIZelAnime.h"
+#include "SSystem/SComponent/c_sxyz.h"
+#include "d/d_kankyo.h"
+
+class JKRArchive;
+class JKRAssertHeap;
+class JKRExpHeap;
+class JKRHeap;
+class JKRSolidHeap;
+struct ResTIMG;
+class Z2Creature;
+class J3DTexMtxAnm;
+
+class mDoExt_baseAnm {
+public:
+    mDoExt_baseAnm() { mFrameCtrl = NULL; }
+    virtual ~mDoExt_baseAnm() {}
+
+    int initPlay(s16 i_frameMax, int i_attribute, f32 i_rate, s16 i_startF, s16 i_endF, bool i_modify);
+    BOOL play();
+
+    J3DFrameCtrl* getFrameCtrl() { return mFrameCtrl; }
+    f32 getPlaySpeed() { return mFrameCtrl->getRate(); }
+    void setPlaySpeed(f32 speed) { mFrameCtrl->setRate(speed); }
+    BOOL checkFrame(f32 frame) { return mFrameCtrl->checkPass(frame); }
+    f32 getStartFrame() { return mFrameCtrl->getStart(); }
+    f32 getFrame() { return mFrameCtrl->getFrame(); }
+    f32 getEndFrame() { return mFrameCtrl->getEnd(); }
+    void setFrame(f32 frame) { mFrameCtrl->setFrame(frame); }
+    void setPlayMode(int i_mode) { mFrameCtrl->setAttribute(i_mode); }
+    f32 getLoopFrame() { return mFrameCtrl->getLoop(); }
+    void setLoopFrame(f32 i_frame) { mFrameCtrl->setLoop(i_frame); }
+    BOOL isStop() {
+        return mFrameCtrl->checkState(J3DFrameCtrl::STATE_STOP_E) || mFrameCtrl->getRate() == 0.0f;
+    }
+    BOOL isLoop() { return mFrameCtrl->checkState(J3DFrameCtrl::STATE_LOOP_E); }
+
+private:
+    /* 0x4 */ J3DFrameCtrl* mFrameCtrl;
+};  // Size: 0x08
+
+class mDoExt_btkAnm : public mDoExt_baseAnm {
+public:
+    mDoExt_btkAnm() { mpTexMtxAnm = NULL; }
+    virtual ~mDoExt_btkAnm() {}
+    int init(J3DMaterialTable* i_matTable, J3DAnmTextureSRTKey* i_btk, BOOL i_anmPlay, int i_attribute,
+             f32 i_rate = 1.0f, s16 i_start = 0, s16 i_end = -1, bool i_modify = false, BOOL i_entry = FALSE);
+    void entry(J3DMaterialTable* i_matTable, f32 i_frame);
+    void entry(J3DModelData *i_modelData, f32 i_frame);
+
+    void entry(J3DModelData* i_modelData) { entry(i_modelData, getFrame()); }
+    void entry(J3DMaterialTable* i_matTable) { entry(i_matTable, getFrame()); }
+    int init(J3DModelData* i_modelData, J3DAnmTextureSRTKey* i_btk, BOOL i_anmPlay, int i_attribute,
+             f32 i_rate = 1.0f, s16 i_start = 0, s16 i_end = -1, bool i_modify = false, BOOL i_entry = FALSE);
+
+    int remove(J3DModelData* i_modelData) { return i_modelData->removeTexMtxAnimator(mpAnm); }
+    void entryFrame() { entryFrame(getFrame()); }
+    void entryFrame(f32 frame) { mpAnm->setFrame(frame); }
+
+    J3DAnmTextureSRTKey* getBtkAnm() const { return mpAnm; }
+
+private:
+    /* 0x08 */ J3DAnmTextureSRTKey* mpAnm;
+    /* 0x0C */ J3DTexMtxAnm* mpTexMtxAnm;
+    /* 0x10 */ u16 mUpdateMaterialNum;
+};  // Size: 0x14
+
+STATIC_ASSERT(sizeof(mDoExt_btkAnm) == 0x14);
+
+class J3DTevColorAnm;
+class J3DTevKColorAnm;
+class mDoExt_brkAnm : public mDoExt_baseAnm {
+public:
+    mDoExt_brkAnm() {
+        mpCRegAnm = NULL;
+        mpKRegAnm = NULL;
+    }
+    int init(J3DMaterialTable* i_matTable, J3DAnmTevRegKey* i_brk, BOOL i_anmPlay, int i_attribute,
+        f32 i_rate = 1.0f, s16 i_startF = 0, s16 i_endF = -1, bool i_modify = false, BOOL i_entry = FALSE);
+    void entry(J3DMaterialTable* i_matTable, f32 i_frame);
+
+    void entry(J3DModelData* i_modelData) { entry(i_modelData, getFrame()); }
+    void entry(J3DModelData* i_modelData, f32 i_frame);
+
+    int init(J3DModelData* i_modelData, J3DAnmTevRegKey* i_brk, BOOL i_anmPlay, int i_attribute,
+             f32 i_rate = 1.0f, s16 i_start = 0, s16 i_end = -1, bool i_modify = false, BOOL i_entry = FALSE);
+
+    int remove(J3DModelData* i_modelData) { return i_modelData->removeTevRegAnimator(mpAnm); }
+    void entryFrame() { entryFrame(getFrame()); }
+    void entryFrame(f32 frame) { mpAnm->setFrame(frame); }
+
+    J3DAnmTevRegKey* getBrkAnm() const { return mpAnm; }
+#if TARGET_PC
+    // Bug B39: the colour-register arrays an init without i_modify makes, for i_num of each, so a
+    // later init with i_modify (taking up to that many) has them, and its frame control; no
+    // animation yet (mpAnm NULL).
+    int pcReserve(u16 i_num);
+#endif
+
+private:
+    /* 0x08 */ J3DAnmTevRegKey* mpAnm;
+    /* 0x0C */ J3DTevColorAnm* mpCRegAnm;
+    /* 0x10 */ J3DTevKColorAnm* mpKRegAnm;
+    /* 0x14 */ u16 mCRegUpdateMaterialNum;
+    /* 0x16 */ u16 mKRegUpdateMaterialNum;
+};  // Size: 0x18
+
+STATIC_ASSERT(sizeof(mDoExt_brkAnm) == 0x18);
+
+class mDoExt_bckAnm : public mDoExt_baseAnm {
+public:
+    mDoExt_bckAnm() { mAnm = NULL; }
+    virtual ~mDoExt_bckAnm() {}
+    int init(J3DModelData * i_model, J3DAnmTransform* i_bck, int i_play, int i_attr,
+        f32 i_rate = 1.0f, s16 i_startF = 0, s16 i_endF = -1, bool i_modify = false);
+    void changeBckOnly(J3DAnmTransform* i_bck);
+    void entry(J3DModelData* i_modelData, f32 i_frame);
+
+    void entry(J3DModelData* i_modelData) { entry(i_modelData, getFrame()); }
+    void remove(J3DModelData* i_modelData) { i_modelData->getJointNodePointer(0)->setMtxCalc(NULL); }
+    J3DAnmTransform* getBckAnm() const { return mpAnm; }
+
+private:
+    /* 0x08 */ J3DAnmTransform* mpAnm;
+    /* 0x0C */ J3DMtxCalcMayaAnm* mAnm;
+};  // Size: 0x10
+
+STATIC_ASSERT(sizeof(mDoExt_bckAnm) == 0x10);
+
+class mDoExt_btpAnm : public mDoExt_baseAnm {
+public:
+    mDoExt_btpAnm() { field_0xc = NULL; }
+    int init(J3DModelData* i_modelData, J3DAnmTexPattern* i_btp, BOOL i_anmPlay, int i_attribute,
+             f32 i_rate = 1.0f, s16 i_start = 0, s16 i_end = -1, bool i_modify = false, BOOL i_entry = FALSE);
+    int init(J3DMaterialTable* i_matTable, J3DAnmTexPattern* i_btp, BOOL i_anmPlay, int i_attribute,
+             f32 i_rate = 1.0f, s16 i_start = 0, s16 i_end = -1, bool i_modify = false, BOOL i_entry = FALSE);
+    void entry(J3DModelData* i_modelData, s16 i_frame);
+    void entry(J3DMaterialTable* i_matTable, s16 i_frame);
+
+    void entry(J3DModelData* i_modelData) { entry(i_modelData, getFrame()); }
+    int remove(J3DModelData* i_modelData) { return i_modelData->removeTexNoAnimator(mpAnm); }
+    J3DAnmTexPattern* getBtpAnm() const { return mpAnm; }
+
+private:
+    /* 0x08 */ J3DAnmTexPattern* mpAnm;
+    /* 0x0C */ J3DTexNoAnm* field_0xc;
+    /* 0x10 */ u16 mUpdateMaterialNum;
+}; // size = 0x14
+
+class mDoExt_bpkAnm : public mDoExt_baseAnm {
+public:
+    mDoExt_bpkAnm() { field_0xc = NULL; }
+    int init(J3DModelData* i_modelData, J3DAnmColor* i_bpk, BOOL i_anmPlay, int i_attribute,
+        f32 i_rate = 1.0f, s16 i_startF = 0, s16 i_endF = -1, bool i_modify = false, BOOL i_entry = FALSE);
+    int init(J3DMaterialTable*, J3DAnmColor*, int, int, f32, s16, s16, bool, int);
+
+    void entry(J3DModelData*, f32);
+    void entry(J3DMaterialTable*, f32);
+
+    void entry(J3DModelData* i_modelData) { entry(i_modelData, getFrame()); }
+
+    int remove(J3DModelData* i_modelData) { return i_modelData->removeMatColorAnimator(mpAnm); }
+
+private:
+    /* 0x08 */ J3DAnmColor* mpAnm;
+    /* 0x0C */ J3DMatColorAnm* field_0xc;
+    /* 0x10 */ u16 mUpdateMaterialNum;
+};
+
+class mDoExt_bvaAnm : public mDoExt_baseAnm {
+public:
+    mDoExt_bvaAnm() {
+        field_0xc = NULL;
+    }
+    int init(J3DModel* i_model, J3DAnmVisibilityFull* i_bva, BOOL i_anmPlay, int i_attribute,
+        f32 i_rate = 1.0f, s16 i_startF = 0, s16 i_endF = -1, bool i_modify = false, BOOL i_entry = FALSE);
+    void entry(J3DModel*, s16);
+
+    void entry(J3DModel* i_model) { entry(i_model, getFrame()); }
+
+private:
+    /* 0x08 */ J3DAnmVisibilityFull* mpAnm;
+    /* 0x0C */ J3DVisibilityManager* field_0xc;
+    /* 0x10 */ s32 field_0x10; // TODO Unknown
+};
+
+class mDoExt_AnmRatioPack {
+public:
+    ~mDoExt_AnmRatioPack() {}
+    mDoExt_AnmRatioPack() {
+        mRatio = 0.0f;
+        mAnmTransform = NULL;
+    }
+
+    f32 getRatio() { return mRatio; }
+    void setRatio(f32 ratio) { mRatio = ratio; }
+    J3DAnmTransform* getAnmTransform() { return mAnmTransform; }
+    void setAnmTransform(J3DAnmTransform* anm) { mAnmTransform = anm; }
+
+private:
+    /* 0x0 */ f32 mRatio;
+    /* 0x4 */ J3DAnmTransform* mAnmTransform;
+};  // Size: 0x8
+
+class mDoExt_transAnmBas : public J3DAnmTransformKey {
+public:
+    mDoExt_transAnmBas(void* bas) { mBas = bas; }
+    virtual ~mDoExt_transAnmBas() {}
+
+    void* getBas() { return mBas; }
+
+private:
+    /* 0x2C */ void* mBas;
+};  // Size: 0x30
+
+class mDoExt_MtxCalcOldFrame {
+public:
+    mDoExt_MtxCalcOldFrame(J3DTransformInfo* param_1, Quaternion* param_2) {
+        mOldFrameTransInfo = param_1;
+        mOldFrameQuaternion = param_2;
+        mOldFrameRate = 0.0f;
+        mOldFrameFlg = false;
+        field_0x1 = true;
+        mOldFrameStartJoint = 0;
+        mOldFrameEndJoint = 0;
+        mOldFrameMorfCounter = 0.0f;
+        field_0x8 = 0.0f;
+#if VERSION > VERSION_DEMO
+        field_0x10 = 0.0f;
+        field_0x14 = 0.0f;
+#endif
+    }
+    
+    void initOldFrameMorf(f32 i_morf, u16 i_frameStartJoint, u16 i_frameEndJoint);
+    void decOldFrameMorfCounter();
+
+    bool getOldFrameFlg() { return mOldFrameFlg; }
+    void onOldFrameFlg() { mOldFrameFlg = true; }
+    f32 getOldFrameRate() { return mOldFrameRate; }
+    J3DTransformInfo* getOldFrameTransInfo(int i) { return &mOldFrameTransInfo[i]; }
+    u16 getOldFrameStartJoint() { return mOldFrameStartJoint; }
+    u16 getOldFrameEndJoint() { return mOldFrameEndJoint; }
+    Quaternion* getOldFrameQuaternion(int i_no) { return &mOldFrameQuaternion[i_no]; }
+    f32 getOldFrameMorfCounter() { return mOldFrameMorfCounter; }
+
+private:
+    /* 0x00 */ bool mOldFrameFlg;
+    /* 0x01 */ bool field_0x1;
+    /* 0x04 */ f32 mOldFrameMorfCounter;
+    /* 0x08 */ f32 field_0x8;
+    /* 0x0C */ f32 mOldFrameRate;
+    /* 0x10 */ f32 field_0x10;
+    /* 0x14 */ f32 field_0x14;
+    /* 0x18 */ u16 mOldFrameStartJoint;
+    /* 0x1A */ u16 mOldFrameEndJoint;
+    /* 0x1C */ J3DTransformInfo* mOldFrameTransInfo;
+    /* 0x20 */ Quaternion* mOldFrameQuaternion;
+};  // Size: 0x24
+
+struct mDoExt_MtxCalcAnmBlendTbl : public J3DMtxCalcMaya {
+    mDoExt_MtxCalcAnmBlendTbl(int num, mDoExt_AnmRatioPack* anmRatio) {
+        mNum = num;
+        mAnmRatio = anmRatio;
+        for (int i = 0; i < mNum; i++) {
+            if (!mAnmRatio[i].getAnmTransform()) {
+                mAnmRatio[i].setRatio(0.0f);
+            }
+        }
+    }
+
+    virtual ~mDoExt_MtxCalcAnmBlendTbl() {};
+    virtual void calc(u16);
+
+    f32 getRatio(int i) { return mAnmRatio[i].getRatio(); }
+    void setRatio(int i, f32 ratio) { mAnmRatio[i].setRatio(ratio); }
+    J3DAnmTransform* getAnmTransform(int i) { return mAnmRatio[i].getAnmTransform(); }
+
+    /* 0x50 */ int mNum;
+    /* 0x54 */ mDoExt_AnmRatioPack* mAnmRatio;
+};
+
+struct mDoExt_MtxCalcAnmBlendTblOld : public mDoExt_MtxCalcAnmBlendTbl {
+#if TARGET_PC
+    // The user area holds a pointer (the owning actor), so it is pointer-sized on the host.
+    typedef int (*CalcCallback)(uintptr_t, u16, J3DTransformInfo*, Quaternion*);
+#else
+    typedef int (*CalcCallback)(u32, u16, J3DTransformInfo*, Quaternion*);
+#endif
+
+    mDoExt_MtxCalcAnmBlendTblOld(mDoExt_MtxCalcOldFrame* oldFrame, int num, mDoExt_AnmRatioPack* anmRatio) : mDoExt_MtxCalcAnmBlendTbl(num, anmRatio) {
+        mOldFrame = oldFrame;
+        mBeforeCallback = NULL;
+        mAfterCallback = NULL;
+        mUserArea = 0;
+    }
+    virtual void calc(u16);
+
+#if TARGET_PC
+    void setUserArea(uintptr_t area)  { mUserArea = area; }
+#else
+    void setUserArea(u32 area)  { mUserArea = area; }
+#endif
+    void setBeforeCalc(CalcCallback callback) { mBeforeCallback = callback; }
+    void setAfterCalc(CalcCallback callback) { mAfterCallback = callback; }
+
+#if TARGET_PC
+    /* 0x58 */ uintptr_t mUserArea;
+#else
+    /* 0x58 */ u32 mUserArea;
+#endif
+    /* 0x5C */ mDoExt_MtxCalcOldFrame* mOldFrame;
+    /* 0x60 */ CalcCallback mBeforeCallback;
+    /* 0x64 */ CalcCallback mAfterCallback;
+};  // Size: 0x90
+
+class mDoExt_McaMorfCallBack1_c {
+public:
+    virtual ~mDoExt_McaMorfCallBack1_c() {}
+    virtual bool execute(u16 jnt_no, J3DTransformInfo*) = 0;
+};
+
+class mDoExt_McaMorfCallBack2_c {
+public:
+    virtual ~mDoExt_McaMorfCallBack2_c() = 0;
+    virtual void execute(u16) = 0;
+};
+
+class mDoExt_zelAnime : public JAIZelAnime {
+public:
+    mDoExt_zelAnime() {}
+
+public:
+    /* 0x98 */ void* mpBasAnm;
+};  // Size: 0x9C
+
+class mDoExt_McaMorf : public J3DMtxCalcMaya {
+public:
+    mDoExt_McaMorf(J3DModelData* modelData, mDoExt_McaMorfCallBack1_c* callback1,
+                   mDoExt_McaMorfCallBack2_c* callback2, J3DAnmTransform* anmTransform,
+                   int loopMode, f32 playSpeed, int startFrame, int endFrame, BOOL param_8,
+                   void* basAnm, u32 modelFlag, u32 differedDlistFlag);
+
+    void calc();
+    void calc(u16 jnt_no);
+    void setAnm(J3DAnmTransform* bckAnm, int loopMode, f32 morf, f32 playSpeed, f32 startFrame, f32 endFrame, void* basAnm);
+    void setMorf(f32);
+    void update();
+    void updateDL();
+    void updateDL(J3DMaterialTable*);
+    void entry();
+    void entryDL();
+    void entryDL(J3DMaterialTable*);
+    BOOL play(Vec*, u32, s8);
+    void stopZelAnime();
+
+    J3DModel* getModel() { return mpModel; }
+    int getPlayMode() { return mFrameCtrl.getAttribute(); }
+    void setPlayMode(int mode) { mFrameCtrl.setAttribute(mode); }
+    f32 getStartFrame() { return mFrameCtrl.getStart(); }
+    void setStartFrame(f32 frame) { mFrameCtrl.setStart(frame); }
+    f32 getEndFrame() { return mFrameCtrl.getEnd(); }
+    void setEndFrame(f32 frame) { mFrameCtrl.setEnd(frame); }
+    f32 getLoopFrame() { return mFrameCtrl.getLoop(); }
+    void setLoopFrame(f32 frame) { mFrameCtrl.setLoop(frame); }
+    f32 getPlaySpeed() { return mFrameCtrl.getRate(); }
+    void setPlaySpeed(f32 speed) { mFrameCtrl.setRate(speed); }
+    f32 getFrame() { return mFrameCtrl.getFrame(); }
+    void setFrame(f32 frame) { mFrameCtrl.setFrame((s16)frame); }
+    BOOL isStop() {
+        return mFrameCtrl.checkState(J3DFrameCtrl::STATE_STOP_E) || mFrameCtrl.getRate() == 0.0f;
+    }
+    BOOL checkFrame(f32 frame) {
+        return mFrameCtrl.checkPass(frame);
+    }
+    void changeAnm(J3DAnmTransform* bckAnm) { mpAnm = bckAnm; }
+    J3DAnmTransform* getAnm() { return mpAnm; }
+    f32 getMorfRatio() { return mCurMorf; }
+    bool isLoop() { return mFrameCtrl.checkState(J3DFrameCtrl::STATE_LOOP_E); }
+    BOOL isMorf() { return mCurMorf < 1.0f; }
+
+private:
+    /* 0x50 */ J3DModel* mpModel;
+    /* 0x54 */ J3DAnmTransform* mpAnm;
+    /* 0x58 */ J3DFrameCtrl mFrameCtrl;
+    /* 0x6C */ J3DTransformInfo* mpTransformInfo;
+    /* 0x70 */ Quaternion* mpQuat;
+    /* 0x74 */ f32 mCurMorf;
+    /* 0x78 */ f32 mPrevMorf;
+    /* 0x7C */ f32 mMorfStep;
+    /* 0x80 */ mDoExt_zelAnime* mpSound;
+    /* 0x84 */ mDoExt_McaMorfCallBack1_c * mpCallback1;
+    /* 0x88 */ mDoExt_McaMorfCallBack2_c * mpCallback2;
+};
+
+class mDoExt_McaMorf2 : public J3DMtxCalcMaya {
+public:
+    mDoExt_McaMorf2(J3DModelData* modelData, mDoExt_McaMorfCallBack1_c* callback1,
+                    mDoExt_McaMorfCallBack2_c* callback2,
+                    J3DAnmTransform* anmTransform1, J3DAnmTransform* anmTransform2,
+                    int loopMode, f32 param_5, int param_6, int param_7, int param_8,
+                    void* basAnm, u32 modelFlag, u32 differedDlistFlag);
+
+    void ERROR_EXIT();
+    void calc(u16);
+    void setAnm(J3DAnmTransform*, J3DAnmTransform*, f32, int, f32, f32, f32, f32, void*);
+    void setMorf(f32);
+    BOOL play(Vec*, u32, s8);
+    void entryDL();
+    void calc();
+    void stopZelAnime();
+
+    J3DModel* getModel() { return mpModel; }
+    int getPlayMode() { return mFrameCtrl.getAttribute(); }
+    void setPlayMode(int mode) { mFrameCtrl.setAttribute(mode); }
+    f32 getStartFrame() { return mFrameCtrl.getStart(); }
+    void setStartFrame(f32 frame) { mFrameCtrl.setStart(frame); }
+    f32 getEndFrame() { return mFrameCtrl.getEnd(); }
+    void setEndFrame(f32 frame) { mFrameCtrl.setEnd(frame); }
+    f32 getLoopFrame() { return mFrameCtrl.getLoop(); }
+    void setLoopFrame(f32 frame) { mFrameCtrl.setLoop(frame); }
+    f32 getPlaySpeed() { return mFrameCtrl.getRate(); }
+    void setPlaySpeed(f32 speed) { mFrameCtrl.setRate(speed); }
+    f32 getFrame() { return mFrameCtrl.getFrame(); }
+    void setFrame(f32 frame) { mFrameCtrl.setFrame((s16)frame); }
+    BOOL isStop() {
+        return mFrameCtrl.checkState(J3DFrameCtrl::STATE_STOP_E) || mFrameCtrl.getRate() == 0.0f;
+    }
+    BOOL checkFrame(f32 frame) {
+        return mFrameCtrl.checkPass(frame);
+    }
+    BOOL isMorf() { return mCurMorf < 1.0f; }
+    void setAnmRate(f32 rate) {
+        mAnmRate = rate;
+    }
+
+private:
+    /* 0x50 */ J3DModel* mpModel;
+    /* 0x54 */ J3DAnmTransform* mpAnm1;
+    /* 0x58 */ J3DAnmTransform* mpAnm2;
+    /* 0x5C */ J3DTransformInfo* mpTransformInfo;
+    /* 0x60 */ Quaternion* mpQuat;
+    /* 0x64 */ J3DFrameCtrl mFrameCtrl;
+    /* 0x78 */ f32 mCurMorf;
+    /* 0x7C */ f32 mPrevMorf;
+    /* 0x80 */ f32 mMorfStep;
+    /* 0x84 */ f32 mAnmRate;
+    /* 0x88 */ mDoExt_zelAnime* mpSound;
+    /* 0x8C */ mDoExt_McaMorfCallBack1_c * mpCallback1;
+    /* 0x90 */ mDoExt_McaMorfCallBack2_c * mpCallback2;
+};
+
+// Ropes, threads and trails: ribbons that turn to the eye. Those of one kind are drawn together.
+class mDoExt_3DlineMat_c {
+public:
+    virtual int getMaterialID() = 0;
+    virtual void setMaterial() = 0;  // For the first of those drawn together: what all of them share
+    virtual void draw() = 0;
+
+protected:
+    friend class mDoExt_3DlineMatSortPacket;
+
+    mDoExt_3DlineMat_c* mpNextLineMat;
+};
+
+class mDoExt_3DlineMatSortPacket : public J3DPacket {
+public:
+    mDoExt_3DlineMatSortPacket() { mp3DlineMat = NULL; }
+
+    void reset() { mp3DlineMat = NULL; }
+
+    void setMat(mDoExt_3DlineMat_c* i_3DlineMat);
+
+    virtual void draw();
+    virtual ~mDoExt_3DlineMatSortPacket() {}
+
+private:
+    /* 0x10 */ mDoExt_3DlineMat_c* mp3DlineMat;
+};
+
+// A material as it was before another one, like the ice's, was put over it.
+class mDoExt_backupMatBlock_c {
+public:
+    void store(J3DMaterial*);
+    void restore(J3DMaterial*);
+
+private:
+    J3DColorBlock mColorBlock;
+    J3DTexGenBlock mTexGenBlock;
+    J3DTevBlock mTevBlock;
+    J3DIndBlock mIndBlock;
+    J3DPEBlock mPEBlock;
+    J3DTexMtx mTexMtx[8];
+    J3DMaterialAnm* mMaterialAnm;
+    u32 mMaterialMode;
+};
+
+class mDoExt_backupMaterial_c {
+public:
+    mDoExt_backupMaterial_c() { mBackupMatBlock = NULL; }
+    bool create(J3DModelData*);
+    bool create(u16);
+    void restore(J3DModelData*);
+
+private:
+    /* 0x00 */ mDoExt_backupMatBlock_c* mBackupMatBlock;
+    /* 0x04 */ J3DTexture* mTexture;
+    /* 0x08 */ JUTNameTab* mTextureName;
+};
+
+class mDoExt_invJntPacket : public J3DPacket {
+public:
+    mDoExt_invJntPacket() {}
+    ~mDoExt_invJntPacket() {}
+
+    void draw();
+
+    void setJoint(J3DModel* i_model, u16 i_jntNum) {
+        mModel = i_model;
+        mJntNum = i_jntNum;
+    }
+
+private:
+    /* 0x10 */ J3DModel* mModel;
+    /* 0x14 */ u16 mJntNum;
+};
+
+class mDoExt_invisibleModel {
+public:
+    mDoExt_invisibleModel() {}
+    ~mDoExt_invisibleModel() {}
+
+    BOOL create(J3DModel*);
+
+    void entry();
+    void entryMaskOff();
+
+    void updateDL(J3DModel*);
+    void updateDL(mDoExt_McaMorf*);
+
+private:
+    J3DModel* mModel;
+    mDoExt_invJntPacket* mpPackets;
+};
+
+// What is drawn after this one writes only the picture's alpha: where an eye is to be seen.
+class mDoExt_offCupOnAupPacket : public J3DPacket {
+public:
+    // The second of the two stands before what takes the mask away again.
+    mDoExt_offCupOnAupPacket(bool ends = false) : mEnds(ends) {}
+    ~mDoExt_offCupOnAupPacket() {}
+
+    void draw();
+    
+    void entryOpa() { j3dSys.getDrawBuffer(0)->entryImm(this, 0); }
+
+private:
+    bool mEnds;
+};
+
+// Colours again, and no alpha.
+class mDoExt_onCupOffAupPacket : public J3DPacket {
+public:
+    // The first of the two stands before the face and the eyes, which follow the mask.
+    mDoExt_onCupOffAupPacket(bool overMask = false) : mOverMask(overMask) {}
+    ~mDoExt_onCupOffAupPacket() {}
+
+    void draw();
+    
+    void entryOpa() { j3dSys.getDrawBuffer(0)->entryImm(this, 0); }
+
+private:
+    bool mOverMask;
+};
+
+// The original leaves the picture's alpha alone until the mask of the eyes comes. Here solid things write theirs, which
+// saves the GPU the reading, and in the HD mode their light (render::Hd): eyes would show through a pier. CLEAR marks
+// where nothing hides the eyes and empties the alpha there, before their mask is drawn: the eyes and what takes the mask
+// away keep to the marks. LIGHT, only for the HD mode, notes the light of the face and the hair once the eyes are there.
+class mDoExt_eyeLightPacket : public J3DPacket {
+public:
+    enum Kind { CLEAR, LIGHT };
+    mDoExt_eyeLightPacket(Kind kind) : mKind(kind), mCount(0) {}
+    ~mDoExt_eyeLightPacket() {}
+
+    void draw();
+
+    void entryOpa(J3DModel* model, J3DShape* const* shapes, int count);
+
+private:
+    Kind mKind;
+    int mCount;
+    J3DModel* mModel;
+    J3DShape* mShapes[4];
+};
+
+class mDoExt_3Dline_c {
+public:
+    mDoExt_3Dline_c();
+    ~mDoExt_3Dline_c();
+
+    BOOL init(u16 numSegments, BOOL hasSize, BOOL hasTex);
+
+private:
+    friend class mDoExt_3DlineMat0_c;
+    friend class mDoExt_3DlineMat1_c;
+
+    /* 0x00 */ cXyz* mpSegments;
+    /* 0x04 */ u8* mpSize;
+    /* 0x08 */ cXyz* mPosArr[2];     // Both corners for each place of the line, of this step and of the one before
+    /* 0x10 */ cXy* mTexArr[2];
+};
+
+// What was drawn of a line last: the way from there leads to the picture between two steps.
+struct mDoExt_3DlineLast_c {
+    mDoExt_3DlineLast_c() { mSegments = 0; }
+    bool leadsTo(u16 i_segments) const { return mSegments == i_segments && mStep + 1 == render::step(); }
+    void set(u16 i_segments) {
+        mStep = render::step();
+        mSegments = i_segments;
+    }
+
+    u32 mStep;
+    u16 mSegments;
+};
+
+class mDoExt_3DlineMat0_c : public mDoExt_3DlineMat_c {
+public:
+    ~mDoExt_3DlineMat0_c() {}
+
+    BOOL init(u16 numLines, u16 numSegments, BOOL hasSize);
+    void update(u16 i_segs, f32 i_size, GXColor& i_color, u16 i_space, dKy_tevstr_c* i_tevStr);
+    void update(u16 i_segs, GXColor& i_color, dKy_tevstr_c* i_tevStr);
+    // some calls to these functions define i_color inline which is illegal in C++ for a non-const
+    // reference parameter - we add these overloads to enable standard compiler compatibility
+#if TARGET_PC
+    // Aurora's GXColor is a typedef of an unnamed struct (no _GXColor tag); name the typedef.
+    void update(u16 i_segs, f32 i_size, const GXColor& i_color, u16 i_space, dKy_tevstr_c* i_tevStr) {
+        update(i_segs, i_size, const_cast<GXColor&>(i_color), i_space, i_tevStr);
+    }
+    void update(u16 i_segs, const GXColor& i_color, dKy_tevstr_c* i_tevStr) {
+        update(i_segs, const_cast<GXColor&>(i_color), i_tevStr);
+    }
+#elif !__MWERKS__
+    void update(u16 i_segs, f32 i_size, const _GXColor& i_color, u16 i_space, dKy_tevstr_c* i_tevStr) {
+        update(i_segs, i_size, const_cast<_GXColor&>(i_color), i_space, i_tevStr);
+    }
+    void update(u16 i_segs, const _GXColor& i_color, dKy_tevstr_c* i_tevStr) {
+        update(i_segs, const_cast<_GXColor&>(i_color), i_tevStr);
+    }
+#endif
+
+    virtual int getMaterialID() { return 0; }
+    virtual void setMaterial();
+    virtual void draw();
+
+    cXyz* getPos(int i_idx) { return mpLines[i_idx].mpSegments; }
+    u8* getSize(int i_idx) { return mpLines[i_idx].mpSize; }
+
+private:
+    /* 0x08 */ GXColor mColor;
+    /* 0x0C */ dKy_tevstr_c* mpTevStr;
+    /* 0x10 */ u16 mNumLines;
+    /* 0x12 */ u16 mMaxSegments;
+    /* 0x14 */ u16 mNumSegments;
+    /* 0x16 */ u8 mCurArr;
+    /* 0x18 */ mDoExt_3Dline_c* mpLines;
+    mDoExt_3DlineLast_c mLast;
+};
+
+class mDoExt_3DlineMat1_c : public mDoExt_3DlineMat_c {
+public:
+    ~mDoExt_3DlineMat1_c() {}
+    
+    BOOL init(u16 numLines, u16 numSegments, ResTIMG* i_img, BOOL hasSize);
+    void update(u16 i_segs, f32 i_size, GXColor& i_color, u16 i_space, dKy_tevstr_c* i_tevStr);
+    void update(u16 i_segs, GXColor& i_color, dKy_tevstr_c* i_tevStr);
+    // some calls to these functions define i_color inline which is illegal in C++ for a non-const
+    // reference parameter - we add these overloads to enable standard compiler compatibility
+#if !__MWERKS__
+    void update(u16 i_segs, f32 i_size, const GXColor& i_color, u16 i_space, dKy_tevstr_c* i_tevStr) {
+        update(i_segs, i_size, const_cast<GXColor&>(i_color), i_space, i_tevStr);
+    }
+    void update(u16 i_segs, const GXColor& i_color, dKy_tevstr_c* i_tevStr) {
+        update(i_segs, const_cast<GXColor&>(i_color), i_tevStr);
+    }
+#endif
+
+    virtual int getMaterialID() { return 1; }
+    virtual void setMaterial();
+    virtual void draw();
+
+    cXyz* getPos(int i_idx) { return mpLines[i_idx].mpSegments; }
+    u8* getSize(int i_idx) { return mpLines[i_idx].mpSize; }
+
+private:
+    const ResTIMG* mpImage;
+    /* 0x28 */ GXColor mColor;
+    /* 0x2C */ dKy_tevstr_c* mpTevStr;
+    /* 0x30 */ u16 mNumLines;
+    /* 0x32 */ u16 mMaxSegments;
+    /* 0x34 */ u16 mNumSegments;
+    /* 0x36 */ u8 mCurArr;
+    /* 0x38 */ mDoExt_3Dline_c* mpLines;
+    mDoExt_3DlineLast_c mLast;
+};
+
+inline void mDoExt_bckAnmRemove(J3DModelData* i_modelData) {
+    i_modelData->getJointNodePointer(0)->setMtxCalc(NULL);
+}
+
+J3DModel* mDoExt_J3DModel__create(J3DModelData* i_modelData, u32 i_modelFlag, u32 i_differedDlistFlag);
+
+void mDoExt_modelUpdate(J3DModel* i_model);
+void mDoExt_modelUpdateDL(J3DModel* i_model);
+void mDoExt_modelEntryDL(J3DModel* i_model);
+
+void mDoExt_modelTexturePatch(J3DModelData*);
+
+JKRHeap* mDoExt_getCurrentHeap();
+JKRExpHeap* mDoExt_getCommandHeap();
+JKRExpHeap* mDoExt_getZeldaHeap();
+JKRExpHeap* mDoExt_getGameHeap();
+JKRExpHeap* mDoExt_getArchiveHeap();
+JKRExpHeap* mDoExt_getResidentHeap();
+JKRExpHeap* mDoExt_createResidentHeap(u32 heapSize, JKRHeap* i_heap);
+JKRExpHeap* mDoExt_createCommandHeap(u32 heapSize, JKRHeap* i_heap);
+JKRExpHeap* mDoExt_createArchiveHeap(u32 heapSize, JKRHeap* i_heap);
+JKRExpHeap* mDoExt_createZeldaHeap(u32 heapSize, JKRHeap* i_heap);
+JKRExpHeap* mDoExt_createGameHeap(u32 heapSize, JKRHeap* i_heap);
+
+#if VERSION > VERSION_DEMO
+s32 mDoExt_getSafeArchiveHeapSize();
+s32 mDoExt_getSafeGameHeapSize();
+s32 mDoExt_getSafeZeldaHeapSize();
+s32 mDoExt_getSafeCommandHeapSize();
+
+void mDoExt_setSafeArchiveHeapSize();
+void mDoExt_setSafeGameHeapSize();
+void mDoExt_setSafeZeldaHeapSize();
+void mDoExt_setSafeCommandHeapSize();
+#endif
+
+s32 mDoExt_resIDToIndex(JKRArchive*, u16);
+
+JKRSolidHeap * mDoExt_createSolidHeapFromGameToCurrent(u32 size, u32 align);
+JKRSolidHeap * mDoExt_createSolidHeapToCurrent(u32, JKRHeap *, u32 align);
+JKRSolidHeap * mDoExt_createSolidHeapFromGame(u32 i_size, u32 i_alignment);
+JKRSolidHeap * mDoExt_createSolidHeapFromSystem(u32 i_size, u32 i_alignment);
+void mDoExt_restoreCurrentHeap();
+s32 mDoExt_adjustSolidHeap(JKRSolidHeap * pHeap);
+void mDoExt_destroySolidHeap(JKRSolidHeap * pHeap);
+JKRHeap* mDoExt_setCurrentHeap(JKRHeap* pHeap);
+
+JUTFont* mDoExt_getMesgFont();
+JUTFont* mDoExt_getRubyFont();
+
+void mDoExt_removeMesgFont();
+void mDoExt_removeRubyFont();
+
+extern JKRExpHeap* zeldaHeap;
+extern JKRExpHeap* gameHeap;
+extern JKRExpHeap* commandHeap;
+extern JKRExpHeap* archiveHeap;
+
+#endif
