@@ -1,31 +1,50 @@
 <h1 align="center">Wind Waker 3D</h1>
 
 <p align="center">
+  <a href="https://github.com/EstebanPdN/wind-waker-3d/releases"><img src="https://img.shields.io/github/v/release/EstebanPdN/wind-waker-3d?include_prereleases&amp;sort=date&amp;display_name=tag&amp;label=release&amp;color=207451" alt="Newest release including prereleases" height="22"></a>
+  <a href="#project-status"><img src="Documentation/badges/platform.svg" alt="Supported Nintendo 3DS models" height="22"></a>
+  <a href="https://github.com/EstebanPdN/wind-waker-3d/releases"><img src="https://img.shields.io/github/downloads/EstebanPdN/wind-waker-3d/total?label=downloads&amp;color=29698A" alt="Downloads of all GitHub release assets, including checksums and QR codes" height="22"></a>
+  <a href="https://github.com/EstebanPdN/wind-waker-3d/issues"><img src="https://img.shields.io/github/issues/EstebanPdN/wind-waker-3d?color=7559A2&amp;label=issues" alt="Open issues" height="22"></a>
+  <a href="https://github.com/EstebanPdN/wind-waker-3d"><img src="https://img.shields.io/github/stars/EstebanPdN/wind-waker-3d?style=flat&amp;color=a56c19&amp;label=stars" alt="GitHub stars" height="22"></a>
+</p>
+
+<p align="center"><img src="Documentation/images/showcase-rounded.webp" width="1200" alt="Wind Waker 3D on a Nintendo 3DS mockup with Outset Island on the upper screen and its map on the touch screen"></p>
+
+<p align="center">
+  <strong>A native port of <em>The Legend of Zelda: The Wind Waker</em> for Old and New Nintendo 3DS.</strong>
+</p>
+
+<p align="center">
+  <a href="https://github.com/EstebanPdN/wind-waker-3d/releases">Download</a> ·
   <a href="#project-status">Status</a> ·
   <a href="#features">Features</a> ·
   <a href="Documentation/technical/building.md">Build guide</a> ·
   <a href="#game-data">Game data</a> ·
   <a href="#bug-reports">Bug reports</a>
 </p>
+
 <p align="center">
-  <a href="#project-status"><img src="Documentation/badges/status.svg" height="22" alt="Source only"></a>
-  <img src="Documentation/badges/platform.svg" height="22" alt="Old and New Nintendo 3DS">
-  <img src="Documentation/badges/development.svg" height="22" alt="Experimental">
-  <a href="THIRD_PARTY.md"><img src="Documentation/badges/license.svg" height="22" alt="Component licenses"></a>
-</p>
-<p align="center"><img src="Documentation/images/showcase-rounded.webp" width="1200" alt="Wind Waker 3D on a Nintendo 3DS mockup with Outset Island on the upper screen and its map on the touch screen"></p>
-<p align="center">
-  <a href="https://estebanpdn.github.io/"><img src="Documentation/images/website.svg" height="46" alt="Esteban’s Forge"></a>
-  <a href="https://discord.com/servers/esteban-s-forge-1533248895663210506"><img src="Documentation/images/discord-official.svg" height="46" alt="Join the Discord community"></a>
-  <a href="https://www.patreon.com/c/EstebanPdN"><img src="Documentation/images/patreon.svg" height="46" alt="Support EstebanPdN"></a>
+  <a href="https://estebanpdn.github.io/"><img src="Documentation/images/website.svg" alt="Website" width="142" height="46"></a>
+  <a href="https://estebanpdn.github.io/discord"><img src="Documentation/images/discord-official.svg" alt="Join Discord" width="166" height="46"></a>
+  <a href="https://www.youtube.com/@EstebansForge"><img src="https://raw.githubusercontent.com/EstebanPdN/CitroGX/1954162cdf331aaa0b5793b4b95fcc43497b8c1d/docs/images/youtube.svg" alt="YouTube" width="142" height="46"></a>
+  <a href="https://www.patreon.com/c/EstebanPdN"><img src="Documentation/images/patreon.svg" alt="Support on Patreon" width="216" height="46"></a>
 </p>
 
 ## Project status
 
-**Source preview.** This repository contains the port and its disc converter. There is no packaged release yet.
+**Public beta.** This repository contains the port and its disc converter. Back up your saves before updating. You may encounter frame rate drops, graphical glitches or crashes.
 
-A native port of *The Legend of Zelda: The Wind Waker* (GameCube, USA or Europe, revision 0) for both Old and New Nintendo 3DS systems.
-It is built from the decompiled game code and from the player's own disc.
+<p align="center">
+  <a href="https://github.com/EstebanPdN/wind-waker-3d/releases/tag/beta-02"><strong>beta-02</strong></a> · <a href="https://github.com/EstebanPdN/wind-waker-3d/releases">All releases</a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/EstebanPdN/wind-waker-3d/releases/download/beta-02/Wind-Waker-3D-beta-02.cia"><img src="https://raw.githubusercontent.com/EstebanPdN/forge.store/7d0fe7bce5b8e6afb5bab1da6c8a1ad6afc90298/docs/images/download-cia.svg" alt="Download CIA (beta-02)" width="210" height="46"></a>
+</p>
+
+[Installation guide on Esteban’s Forge](https://estebanpdn.github.io/wind-waker-3d.html#install) · [Game data](#game-data)
+
+I built the port from the decompiled game code. It reads data from your own GameCube disc (USA or Europe, revision 0). The beta-02 CIA runs in GC Mode on Old 3DS and 2DS. On New 3DS you can choose GC or HD Mode.
 
 **In development.** The USA version has passed a 435-room survey on New 3DS.
 The [European build](Documentation/technical/room-validation.md#pal-full-package-on-new-3ds) has passed
@@ -83,7 +102,7 @@ A target is only called reached after it was measured on the console.
 
 Use your own GameCube disc image, USA `GZLE01` or Europe `GZLP01`, revision 0.
 Select The Wind Waker in the local Forge 3DS Converter and choose the ISO. Copy the resulting
-`data.waker` to `sdmc:/3ds/WindWaker/data.waker` and use the program for the same region.
+`data.waker` to `sdmc:/3ds/WindWaker/data.waker` and use the program for the same region when building from source. The beta-02 CIA supports both regions.
 The European version reads English, German, French, Spanish and Italian text from the PAL disc.
 The repository excludes the ISO, converted game data and save files.
 
