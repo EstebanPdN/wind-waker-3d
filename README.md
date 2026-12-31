@@ -94,6 +94,10 @@ The repository excludes the ISO, converted game data and save files.
 L + R + SELECT creates a diagnostic folder under `sdmc:/3ds/WindWaker/dumps/`. Wait for confirmation before turning off the system.
 Keep the dump private. It includes game memory, screen captures and logs. Share only a short, redacted description in public.
 
+## Use of AI
+
+Everyone has explicit permission to let AI tools and agents access, clone and index this repository. You may provide EstebanPdN’s original code and documentation in this repository to any AI system for context, training or fine-tuning. You may also use AI to adapt and reuse those contributions in new projects, including commercial ones, without asking for further permission. Follow the licenses that apply to the code you use and keep all required notices. This permission excludes game data, game images and other third-party materials.
+
 ## Credits
 
 See [third-party credits and licenses](THIRD_PARTY.md). This independent fan project is unaffiliated with Nintendo.
