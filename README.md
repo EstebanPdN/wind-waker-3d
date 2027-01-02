@@ -1,10 +1,10 @@
 <h1 align="center">Wind Waker 3D</h1>
 
 <p align="center">
-  <a href="https://github.com/EstebanPdN/wind-waker-3d/releases"><img src="https://img.shields.io/github/v/release/EstebanPdN/wind-waker-3d?include_prereleases&amp;sort=date&amp;display_name=tag&amp;label=release&amp;color=207451" alt="Newest release including prereleases" height="22"></a>
+  <a href="https://github.com/EstebanPdN/wind-waker-3d/releases"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Festebanpdn.github.io%2Fdata%2Fport-downloads.json&amp;query=%24.windwaker.versions%5B0%5D.tag&amp;label=release&amp;color=207451&amp;cacheSeconds=3600" alt="Latest release including prereleases" height="22"></a>
   <a href="#project-status"><img src="Documentation/badges/platform.svg" alt="Supported Nintendo 3DS models" height="22"></a>
   <a href="https://github.com/EstebanPdN/wind-waker-3d/releases"><img src="https://img.shields.io/github/downloads/EstebanPdN/wind-waker-3d/total?label=downloads&amp;color=29698A" alt="Downloads of all GitHub release assets, including checksums and QR codes" height="22"></a>
-  <a href="https://github.com/EstebanPdN/wind-waker-3d/issues"><img src="https://img.shields.io/github/issues/EstebanPdN/wind-waker-3d?color=7559A2&amp;label=issues" alt="Open issues" height="22"></a>
+  <a href="https://github.com/EstebanPdN/wind-waker-3d/issues"><img src="https://img.shields.io/github/issues/EstebanPdN/wind-waker-3d?label=issues&amp;color=7559A2" alt="Open issues" height="22"></a>
   <a href="https://github.com/EstebanPdN/wind-waker-3d"><img src="https://img.shields.io/github/stars/EstebanPdN/wind-waker-3d?style=flat&amp;color=a56c19&amp;label=stars" alt="GitHub stars" height="22"></a>
 </p>
 
@@ -15,12 +15,13 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/EstebanPdN/wind-waker-3d/releases">Download</a> ·
+  <a href="#download-and-installation">Download</a> ·
   <a href="#project-status">Status</a> ·
   <a href="#features">Features</a> ·
-  <a href="Documentation/technical/building.md">Build guide</a> ·
   <a href="#game-data">Game data</a> ·
-  <a href="#bug-reports">Bug reports</a>
+  <a href="#building">Build guide</a> ·
+  <a href="#credits">Credits</a> ·
+  <a href="#community-and-bug-reports">Bug reports</a>
 </p>
 
 <p align="center">
@@ -30,9 +31,39 @@
   <a href="https://www.patreon.com/c/EstebanPdN"><img src="Documentation/images/patreon.svg" alt="Support on Patreon" width="216" height="46"></a>
 </p>
 
+<p align="center">This project was developed with the help of <a href="https://openai.com/codex/">OpenAI Codex</a> and <a href="https://claude.com/product/claude-code">Claude Code</a>.</p>
+
 ## Project status
 
-**Public beta.** This repository contains the port and its disc converter. Back up your saves before updating. You may encounter frame rate drops, graphical glitches or crashes.
+**Public beta.** Back up your saves before updating. You may see frame drops or graphics glitches, and the game can crash. A full playthrough is still unverified.
+
+Beta-02 runs in GC Mode on Old 3DS and 2DS. On New 3DS, choose GC or HD Mode and a 30 or 60 FPS limit.
+
+## Features
+
+Sail in widescreen or 4:3. Use the lower screen to read charts, equip items and change settings.
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/EstebanPdN/estebanpdn.github.io/8a0bf8b0bfa7a591c1e2abbf6f262931583fd488/public/assets/wind-waker/hd-beach-en.webp" alt="The beach on the upper screen in HD Mode" width="55%">
+  <img src="https://raw.githubusercontent.com/EstebanPdN/estebanpdn.github.io/8a0bf8b0bfa7a591c1e2abbf6f262931583fd488/public/assets/wind-waker/chart-en.webp" alt="The sea chart on the touch screen" width="44%">
+</p>
+
+- On Old 3DS, swipe the map to move the camera and press **SELECT** for the GameCube Z button.
+- Press **START** twice to skip supported cutscenes.
+- Choose a language at file selection with the European disc.
+- Transfer a GCI save between Dolphin and the port when the regions match. Back up your SD card first.
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/EstebanPdN/estebanpdn.github.io/8a0bf8b0bfa7a591c1e2abbf6f262931583fd488/public/assets/wind-waker/items-en.webp" alt="The touch inventory" width="48%">
+  <img src="https://raw.githubusercontent.com/EstebanPdN/estebanpdn.github.io/8a0bf8b0bfa7a591c1e2abbf6f262931583fd488/public/assets/wind-waker/options-en.webp" alt="The Options screen" width="48%">
+</p>
+
+See the [console guide](Documentation/technical/console.md) for controls and save locations.
+
+<a id="installation"></a>
+<a id="releases"></a>
+
+## Download and installation
 
 <p align="center">
   <a href="https://github.com/EstebanPdN/wind-waker-3d/releases/tag/beta-02"><strong>beta-02</strong></a> · <a href="https://github.com/EstebanPdN/wind-waker-3d/releases">All releases</a>
@@ -42,36 +73,24 @@
   <a href="https://github.com/EstebanPdN/wind-waker-3d/releases/download/beta-02/Wind-Waker-3D-beta-02.cia"><img src="https://raw.githubusercontent.com/EstebanPdN/forge.store/7d0fe7bce5b8e6afb5bab1da6c8a1ad6afc90298/docs/images/download-cia.svg" alt="Download CIA (beta-02)" width="210" height="46"></a>
 </p>
 
-[Installation guide on Esteban’s Forge](https://estebanpdn.github.io/wind-waker-3d.html#install) · [Game data](#game-data)
+<a id="game-data"></a>
 
-I built the port from the decompiled game code. It reads data from your own GameCube disc (USA or Europe, revision 0). The beta-02 CIA runs in GC Mode on Old 3DS and 2DS. On New 3DS you can choose GC or HD Mode.
+Use a 3DS or 2DS with Luma3DS and about 1.4 GB free on the SD card. If you already have working beta-01 data, keep it and go to step 3.
 
-**In development.** The USA version has passed a 435-room survey on New 3DS.
-The [European build](Documentation/technical/room-validation.md#pal-full-package-on-new-3ds) has passed
-a six-location performance run, creation of a Spanish save and a restart from that save.
-A full playthrough and the performance reserve across the game remain unverified.
-See the [disc conversion and installation guide](Documentation/technical/building.md#data-for-the-3ds)
-for the region-specific builds and the single game data file.
+1. In [Forge 3DS Converter](https://github.com/EstebanPdN/forge-3ds-converter/releases/latest), choose **The Wind Waker**. Open your own GameCube disc image, USA (`GZLE01`) or Europe (`GZLP01`), revision 0.
+2. Copy `data.waker` to `sdmc:/3ds/WindWaker/data.waker`.
+3. Install the CIA with FBI or scan the QR on the [beta-02 release page](https://github.com/EstebanPdN/wind-waker-3d/releases/tag/beta-02). The same CIA supports both regions.
 
+The European disc includes English, German, French, Spanish and Italian. [Installation guide](https://estebanpdn.github.io/wind-waker-3d.html#install)
 
-## Features
+## Powered by CitroGX
 
-- Sail in widescreen or choose the original 4:3 aspect ratio.
-- The European version starts in the 3DS system language, even with an imported save. You can switch languages at file selection for the current session.
-- Equip items, check charts and change settings on the touch screen.
-- The lower screen shows the prologue engraving during file selection and name entry.
-- Press START twice during a supported cutscene to skip with a fade. Interactive choices still require input.
-- Transfer a matching regional GCI save between the port and Dolphin. Back up your card before replacing a file.
+The renderer draws directly on the 3DS GPU. I brought its lighting and shadow techniques to [CitroGX](https://github.com/EstebanPdN/CitroGX/pull/11). [How the renderer replaces GameCube GX](Documentation/explained/02-why-nothing-is-translated.md) explains the approach.
 
-See the [console guide](Documentation/technical/console.md) for controls, save locations and diagnostics.
+<a id="targets"></a>
 
-## Rule number one: no GX translation
-
-The GameCube draws through an interface called GX. **No line of this project translates GX to the 3DS**, not even
-temporarily. Everything on the screen is drawn by code written for the PICA200, the graphics chip of the 3DS.
-The reasons are in [Documentation/explained/02-why-nothing-is-translated.md](Documentation/explained/02-why-nothing-is-translated.md).
-
-## Targets
+<details>
+<summary>Development targets and measurements</summary>
 
 | Target | Meaning |
 | --- | --- |
@@ -82,9 +101,23 @@ The reasons are in [Documentation/explained/02-why-nothing-is-translated.md](Doc
 | Upper screen | The game |
 | Lower screen | Touch inventory, charts and settings. The developer terminal is under Opciones. |
 
-A target is only called reached after it was measured on the console.
+These are targets. I check them on the console.
 
-## Folders
+**In development.** The USA version has passed a 435-room survey on New 3DS.
+The [European build](Documentation/technical/room-validation.md#pal-full-package-on-new-3ds) has passed
+a six-location performance run, creation of a Spanish save and a restart from that save.
+A full playthrough and the performance reserve across the game remain unverified.
+
+</details>
+
+## Building
+
+On macOS, install Xcode’s command line tools, CMake, Ninja and devkitPro. Follow the [build guide](Documentation/technical/building.md) and select `GZLE01` for the USA or `GZLP01` for Europe. The [disc conversion guide](Documentation/technical/building.md#data-for-the-3ds) explains how to prepare data for a regional build.
+
+<a id="folders"></a>
+
+<details>
+<summary>Source folders</summary>
 
 | Folder | Content |
 | --- | --- |
@@ -98,25 +131,24 @@ A target is only called reached after it was measured on the console.
 | `Tools/mac`, `Tools/3ds` | Reference pictures, comparison and build checks |
 | `Documentation` | Diary, explanations, technical texts, measurements and pictures |
 
-## Game data
+</details>
 
-Use your own GameCube disc image, USA `GZLE01` or Europe `GZLP01`, revision 0.
-Select The Wind Waker in the local Forge 3DS Converter and choose the ISO. Copy the resulting
-`data.waker` to `sdmc:/3ds/WindWaker/data.waker` and use the program for the same region when building from source. The beta-02 CIA supports both regions.
-The European version reads English, German, French, Spanish and Italian text from the PAL disc.
-The repository excludes the ISO, converted game data and save files.
+## License
 
-
-## Bug reports
-
-[Open an issue](https://github.com/EstebanPdN/wind-waker-3d/issues/new/choose) with the commit, console model, disc region, location and steps to reproduce the problem.
-L + R + SELECT creates a diagnostic folder under `sdmc:/3ds/WindWaker/dumps/`. Wait for confirmation before turning off the system.
-Keep the dump private. It includes game memory, screen captures and logs. Share only a short, redacted description in public.
-
-## Use of AI
-
-Everyone has explicit permission to let AI tools and agents access, clone and index this repository. You may provide EstebanPdN’s original code and documentation in this repository to any AI system for context, training or fine-tuning. You may also use AI to adapt and reuse those contributions in new projects, including commercial ones, without asking for further permission. Follow the licenses that apply to the code you use and keep all required notices. This permission excludes game data, game images and other third-party materials.
+See [third-party credits and licenses](THIRD_PARTY.md) for the license of each component. Game data and artwork belong to their respective owners. This independent fan project is unaffiliated with Nintendo.
 
 ## Credits
 
-See [third-party credits and licenses](THIRD_PARTY.md). This independent fan project is unaffiliated with Nintendo.
+- [zeldaret](https://github.com/zeldaret/tww) — The Wind Waker decompilation.
+- [SwitchWaker](https://github.com/centollOS/SwitchWaker) — desktop port and regional support.
+- Dusklight, Aurora, OpenDSP, devkitPro and OpenMoji contributors — [code, tools and artwork](THIRD_PARTY.md).
+
+<a id="bug-reports"></a>
+
+## Community and bug reports
+
+[Join the Discord](https://estebanpdn.github.io/discord) for help.
+
+[Open an issue](https://github.com/EstebanPdN/wind-waker-3d/issues/new/choose) with the version or commit, console model, disc region, location and steps to reproduce the problem.
+L + R + SELECT creates a diagnostic folder under `sdmc:/3ds/WindWaker/dumps/`. Wait for confirmation before turning off the system.
+Keep the dump private. It includes game memory, screen captures and logs. Share only a short, redacted description in public.
